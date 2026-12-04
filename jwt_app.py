@@ -5,7 +5,7 @@ from flask import Flask, request, jsonify, abort
 app = Flask(__name__)
 app.json.ensure_ascii = False
 MODE = os.environ.get("MODE", "naive")      # naive | strict | fixed
-KEY = "lab7-demo-secret-key-32-bytes-long!"  # навчальний ключ стенду
+KEY = os.environ["JWT_KEY"]
 
 @app.post("/login")
 def login():
