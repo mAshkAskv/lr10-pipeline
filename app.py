@@ -1,4 +1,4 @@
-import os, secrets
+import os, secrets, html
 from flask import Flask, request, redirect, make_response
 
 app = Flask(__name__)
@@ -53,7 +53,7 @@ def me():
     user = SESSIONS.get(sid)
     if not user:
         return f"401: сесію {short(sid)} не впізнано\n", 401
-    return (f"<p>Ви увійшли як <b>{user}</b> (sid {short(sid)})</p>"
+    return (f"<p>Ви увійшли як <b>{html.escape(user)}</b> (sid {short(sid)})</p>"
             '<form method="post" action="/logout"><button>Вийти</button></form>\n')
 
 @app.post("/logout")
