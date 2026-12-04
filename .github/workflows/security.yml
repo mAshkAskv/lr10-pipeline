@@ -1,0 +1,44 @@
+name: security
+
+on: [push, pull_request]
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    continue-on-error: true            # режим попереджень: знахідки не блокують злиття
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }       # уся історія потрібна gitleaks
+
+      - name: SAST - semgrep
+        continue-on-error: true
+        run: pipx run semgrep scan --config auto --error .
+
+      - name: SCA - pip-audit
+        continue-on-error: true
+        run: pipx run pip-audit -r requirements.txt
+
+      - name: Secrets - gitleaks
+        continue-on-error: true
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest git /repo -v
+
+      - name: Start app for DAST
+        run: |
+          pip install -r requirements.txt
+          nohup flask --app app run --port 5000 > flask.log 2>&1 &
+          sleep 5
+          curl -s http://localhost:5000/ | head -c 200
+
+      - name: DAST - zap-baseline
+        continue-on-error: true
+        run: |
+          chmod a+w .
+          docker run --rm --network host -v "$PWD:/zap/wrk:rw" ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://localhost:5000 -r zap.html -I
+
+      - name: Upload ZAP report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-report
+          path: zap.html
